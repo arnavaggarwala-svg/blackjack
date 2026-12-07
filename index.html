@@ -122,7 +122,7 @@ button{font:inherit;color:inherit}
 .hint{font-size:12px;color:#f1dcc8;opacity:.55}
 @media(hover:none){.hint{display:none}}
 .drop{position:fixed;z-index:40;top:calc(10px + env(safe-area-inset-top));left:50%;width:min(94vw,430px);transform:translateX(-50%);background:rgba(24,26,25,.97);border:1px solid rgba(255,255,255,.1);border-radius:12px;padding:14px 14px 12px;box-shadow:0 14px 36px rgba(0,0,0,.5);animation:down .32s cubic-bezier(.2,.9,.3,1.1) both}
-.drop[hidden]{display:none}
+.drop[hidden]{display:none!important}
 @keyframes down{from{transform:translate(-50%,-140%)}}
 .drop p{margin:0 0 10px;font-size:15px;line-height:1.4}.drop p b{font-weight:800}
 .drop .row{display:flex;gap:8px}.drop .btn{flex:1;min-height:44px;font-size:16px}
@@ -184,6 +184,19 @@ button{font:inherit;color:inherit}
 @media(max-width:360px){.acts>div:has(>:nth-child(4)) .x2{display:none}.drop.inline{padding:5px 5px 5px 12px}.drop.inline p{font-size:13px;line-height:1.25}.drop.inline .btn{min-height:38px;padding:0 10px;font-size:15px}.drop .btn.xs{width:38px}.chip{width:46px;height:46px;font-size:14px}.btn svg{display:none}.btn{font-size:16px}.bank output{min-width:130px;padding:3px 18px}}
 @media(prefers-reduced-motion:reduce){.deal,.flip,.res,.msg,.panel,.drop{animation:none}}
 
+/* split hands: smaller cards, score under the cards so up to 4 hands fit in one row */
+#player.multi{gap:6px;flex-wrap:nowrap}
+#player.n2{--cw:clamp(46px,min(17vw,8.6vh),84px)}#player.n3{--cw:clamp(38px,min(13vw,7.6vh),70px)}#player.n4{--cw:clamp(32px,min(10.4vw,7vh),60px)}
+.multi .hand{flex-direction:column;gap:9px;padding:6px}
+.multi .side{grid-auto-flow:column;align-items:center;gap:5px}
+.multi .score{font-size:16px;padding:6px 8px;min-width:36px;border-radius:7px}
+.multi .score::before{top:-6px;left:50%;margin:0 0 0 -6px;border:6px solid transparent;border-top:0;border-bottom-color:#fff}
+.multi .score.bust::before{border-bottom-color:#fff}
+.multi .res{font-size:11px;padding:3px 6px}
+.n4 .score{font-size:14px;padding:5px 6px;min-width:30px}.n4 .side{grid-auto-flow:row}
+/* owner cashier */
+.codeIn{width:100%;font:600 20px Bitter,serif;letter-spacing:.12em;text-transform:uppercase;text-align:center;border:1.5px solid var(--line);border-radius:8px;padding:10px;background:#111312;color:#eee;min-height:48px;margin-bottom:10px}
+.amts{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:10px}
 /* sleek controls (overrides) */
 .rail{padding:12px 14px calc(12px + env(safe-area-inset-bottom));gap:9px;border-top-left-radius:50% 16px;border-top-right-radius:50% 16px;margin-top:-12px;z-index:2}
 .bank output{font-size:17px;padding:2px 30px;min-width:150px;border-radius:3px;background:rgba(50,22,6,.5)}
@@ -257,6 +270,9 @@ button{font:inherit;color:inherit}
   </section>
 </div></div>
 
+<div class="sheet" id="cash" hidden><div class="panel" role="dialog" aria-modal="true" aria-labelledby="ch">
+  <h2 id="ch">Cashier <button class="x" data-close="cash" aria-label="Close">×</button></h2><div id="cashBody"></div>
+</div></div>
 <div class="sheet" id="sheet" hidden><div class="panel" role="dialog" aria-modal="true" aria-labelledby="sh">
   <h2 id="sh">Player <button class="x" data-close="sheet" aria-label="Close">×</button></h2>
   <label class="fld"><small>Your name</small><input id="name" maxlength="16" autocomplete="nickname" placeholder="Player"></label>
@@ -295,15 +311,15 @@ const sleep=ms=>new Promise(r=>setTimeout(r,RM?ms/3:ms));
 const store=(k,v)=>{try{if(v===undefined)return JSON.parse(localStorage.getItem(k));localStorage.setItem(k,JSON.stringify(v))}catch(e){return null}};
 const num=v=>Math.max(0,Number(v)||0);
 const fresh=()=>({hands:0,won:0,lost:0,push:0,bj:0,best:0,peak:1000});
-let bank=1000,stats=fresh(),muted=false,name='',hist=[],savedAt=0,tableId='starter',sideAmt={pp:0,t3:0};
+let owner=!!store('bj-owner'),lastRefill=0,bank=1000,stats=fresh(),muted=false,name='',hist=[],savedAt=0,tableId='starter',sideAmt={pp:0,t3:0};
 let bet=0,lastBet=0,shoe=[],cut=0,dealer=[],hands=[],active=0,phase='bet',ins=0,busy=false,sr=null;
 const T=()=>TABLES.find(t=>t.id===tableId)||TABLES[0];
 const sideTotal=()=>sideAmt.pp+sideAmt.t3;
-const profile=()=>({v:1,name,bank,stats,hist,muted,lastBet,table:tableId,sideAmt});
+const profile=()=>({v:1,name,bank,stats,hist,muted,lastBet,table:tableId,sideAmt,lastRefill});
 const save=()=>{savedAt=Date.now();store('bj-save',{...profile(),bet,savedAt,round:{phase,dealer,hands,active,ins,shoe,cut,sr}})};
 function applyProfile(S){name=String(S.name||'').slice(0,16);bank=Number(S.bank);if(!(bank>=0)||!isFinite(bank))bank=1000;
   stats={...fresh(),...(S.stats&&typeof S.stats==='object'?S.stats:{})};for(const k in stats)stats[k]=Number(stats[k])||0;
-  hist=Array.isArray(S.hist)?S.hist.slice(0,30):[];muted=!!S.muted;lastBet=num(S.lastBet);
+  hist=Array.isArray(S.hist)?S.hist.slice(0,30):[];lastRefill=num(S.lastRefill);muted=!!S.muted;lastBet=num(S.lastBet);
   tableId=TABLES.some(t=>t.id===S.table)?S.table:'starter';sideAmt={pp:num(S.sideAmt&&S.sideAmt.pp),t3:num(S.sideAmt&&S.sideAmt.t3)};fitSides()}
 function load(){
   const S=store('bj-save');
@@ -376,6 +392,9 @@ const canSur=h=>h&&dealer[0]&&dealer[0].r==='A'&&hands.length===1&&h.cards.lengt
 function render(){
   save();const t=T(),inBet=phase==='bet';document.body.classList.toggle('playing',!inBet);
   $('dealer').innerHTML=dealer.length?handHTML(dealer,'','d',dealer.length===2&&!dealer[1].hidden&&total(dealer).t===21):'';
+  $('player').className='hands'+(hands.length>1?' multi n'+Math.min(hands.length,4):'');
+  if(dropKind==='sur'&&!(phase==='play'&&!busy&&canSur(hands[0])))hideDrop();
+  $('plus').hidden=!owner;
   $('player').innerHTML=hands.map((h,i)=>{
     const r=h.res?`<div class="res ${h.res.k}">${h.res.t}</div>`:hands.length>1?`<div class="res">${money(h.bet)}</div>`:'';
     const cls=phase==='play'&&hands.length>1?(i===active?'on':'dim'):'';
@@ -392,23 +411,26 @@ function render(){
   $('chips').className='chips'+(inBet&&!busy?'':' off');
   $('chips').innerHTML=t.chips.map(v=>chipHTML(v,`${inBet&&!busy&&(bet+v>t.max||bet+v>bank)?'disabled':''} ${inBet?'':'tabindex="-1"'} aria-label="Add ${money(v)}"`)).join('');
   const h=hands[active],b=[];let tip='';
-  if(inBet){b.push(['max','Max. bet',bank<t.min],['deal',bet&&bet<t.min?'Min. '+money(t.min):'Deal',!bet||bet<t.min,'lt']);if(bank+(phase==='bet'?0:bet)<t.min&&bet<t.min)tip='Not enough chips for this table. Tap + or pick another table in the menu.'}
+  if(inBet){b.push(['max','Max. bet',bank<t.min],['deal',bet&&bet<t.min?'Min. '+money(t.min):'Deal',!bet||bet<t.min,'lt']);if(bank<1&&!bet){const wait=REFILL_MS-(Date.now()-lastRefill);b.length=0;if(wait<=0)b.push(['refill','Free refill +$1,000',false,'lt']);else tip='Out of chips. Free refill in '+fmtWait(wait)+'.'}
+    else if(bank<t.min&&bet<t.min)tip='Not enough chips for this table. Pick a lower table in the menu.'}
   else if(phase==='ins'){b.push(['insNo','No insurance']);if(bank>=hands[0].bet/2)b.push(['insYes','Insure '+money(hands[0].bet/2)])}
   else if(phase==='play'&&!busy){if(h.cards.length===2&&bank>=h.bet)b.push(['double','<span class="x2">×<big>2</big></span> Double']);if(canSplit(h))b.push(['split',ICON.split+'Split']);
     b.push(['stand',ICON.stand+'Stand'],['hit',ICON.hit+'Hit'])}
   else tip=phase==='dealer'?'Dealer’s turn':'Dealing…';
   $('acts').innerHTML=b.length?`<div style="grid-template-columns:repeat(${Math.max(3,b.length)},minmax(0,1fr))">${b.map(([a,l,dis,c])=>`<button class="btn ${c||''}" data-a="${a}" ${dis||busy?'disabled':''}>${l}</button>`).join('')}</div>`+(tip?`<p class="small">${tip}</p>`:''):`<p class="tip">${tip}</p>`;
 }
+const REFILL_MS=20*3600e3;
+const fmtWait=ms=>{const t=Math.ceil(ms/60e3),h=Math.floor(t/60),m=t%60;return h?h+'h'+(m?' '+m+'m':''):m+'m'};
 const say=t=>{const m=$('msg');m.textContent=t.trim();m.style.animation='none';m.offsetWidth;m.style.animation=''};
 const bankUp=()=>{const o=$('bank');o.classList.remove('up');o.offsetWidth;o.classList.add('up')};
 
 /* top pop-up */
-let dropTimer;
-function drop(html,btns=[],ms=0,inline=false){clearTimeout(dropTimer);const d=$('drop');$('dropT').innerHTML=html;
+let dropTimer,dropKind='';
+function drop(html,btns=[],ms=0,inline=false,kind=''){clearTimeout(dropTimer);dropKind=kind;const d=$('drop');$('dropT').innerHTML=html;
   $('dropB').innerHTML=btns.map(([a,l,c])=>`<button class="btn ${c||''}" data-a="${a}">${l}</button>`).join('');
   d.classList.toggle('note',!btns.length);d.classList.toggle('inline',inline);d.hidden=false;d.style.animation='none';d.offsetWidth;d.style.animation='';if(ms)dropTimer=setTimeout(hideDrop,ms)}
-const hideDrop=()=>{clearTimeout(dropTimer);$('drop').hidden=true};
-function offerSurrender(){const h=hands[0];if(phase==='play'&&canSur(h))drop(`Dealer shows an ace. <b>Surrender?</b> Get ${money(h.bet/2)} back.`,[['surrender','Surrender','lt'],['keep','×','xs']],0,true)}
+const hideDrop=()=>{clearTimeout(dropTimer);dropKind='';$('drop').hidden=true};
+function offerSurrender(){const h=hands[0];if(phase==='play'&&canSur(h))drop(`Dealer shows an ace. <b>Surrender?</b> Get ${money(h.bet/2)} back.`,[['surrender','Surrender','lt'],['keep','×','xs']],0,true,'sur')}
 
 async function deal(){
   const t=T();if(busy||phase!=='bet')return;
@@ -449,7 +471,7 @@ async function act(a){
   if(busy)return;const t=T(),h=hands[active];
   if(a==='keep'){hideDrop();return}
   if(a==='update'){hideDrop();try{const reg=await navigator.serviceWorker?.getRegistration();await reg?.update()}catch(e){}location.reload();return}
-  if(a==='addYes'){hideDrop();bank+=1000;snd('chip');bankUp();say('Added $1,000');render();return}
+  if(a==='refill'&&phase==='bet'&&bank<1&&Date.now()-lastRefill>=REFILL_MS){lastRefill=Date.now();bank+=1000;snd('win');bankUp();say('Free refill: +$1,000');render();return}
   if(a==='max'&&phase==='bet'){const m=Math.min(t.max,bank);if(m<t.min){say('Not enough chips for this table');return}bet=m;snd('chip');say('');render();return}
   if(a==='deal')return deal();
   if(phase==='ins'&&(a==='insYes'||a==='insNo')){if(a==='insYes'){ins=hands[0].bet/2;bank-=ins;snd('chip')}phase='deal';return peek()}
@@ -524,8 +546,14 @@ function menu(){const t=T(),lock=phase!=='bet'||busy;ODDS=ODDS||odds();
 
 /* player sheet */
 const esc=v=>String(v).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
-const encode=()=>'BJ1.'+btoa(unescape(encodeURIComponent(JSON.stringify(profile()))));
-function decode(t){t=t.trim();if(!t.startsWith('BJ1.'))throw 0;const S=JSON.parse(decodeURIComponent(escape(atob(t.slice(4)))));if(S.v!==1||!(Number(S.bank)>=0))throw 0;return S}
+const cyrb=(str,seed=0)=>{let h1=0xdeadbeef^seed,h2=0x41c6ce57^seed;for(let i=0;i<str.length;i++){const c=str.charCodeAt(i);h1=Math.imul(h1^c,2654435761);h2=Math.imul(h2^c,1597334677)}
+  h1=Math.imul(h1^(h1>>>16),2246822507)^Math.imul(h2^(h2>>>13),3266489909);h2=Math.imul(h2^(h2>>>16),2246822507)^Math.imul(h1^(h1>>>13),3266489909);return(4294967296*(2097151&h2)+(h1>>>0)).toString(36)};
+const SIG='felt-rail-shoe-21';
+const encode=()=>{const b=btoa(unescape(encodeURIComponent(JSON.stringify(profile()))));return 'BJ2.'+b+'.'+cyrb(b+SIG)};
+function decode(t){t=t.replace(/\s+/g,'');let b;
+  if(t.startsWith('BJ2.')){const i=t.lastIndexOf('.');b=t.slice(4,i);if(cyrb(b+SIG)!==t.slice(i+1))throw 'bad'}
+  else if(t.startsWith('BJ1.')){if(!owner)throw 'old';b=t.slice(4)}else throw 'bad';
+  const S=JSON.parse(decodeURIComponent(escape(atob(b))));if(S.v!==1||!(Number(S.bank)>=0))throw 'bad';return S}
 const when=t=>{const d=new Date(t),n=new Date();return d.toDateString()===n.toDateString()?d.toLocaleTimeString([],{hour:'numeric',minute:'2-digit'}):d.toLocaleDateString([],{month:'short',day:'numeric'})};
 function sheet(){const n=stats.hands,rate=n?Math.round(stats.won/n*100)+'%':'–';
   $('grid').innerHTML=[['Balance',money(bank)],['Hands played',n],['Win rate',rate],['Blackjacks',stats.bj],['Won / lost / push',`${stats.won} / ${stats.lost} / ${stats.push}`],['Biggest win',money(stats.best)],['Peak balance',money(stats.peak)]]
@@ -542,7 +570,29 @@ $('chips').addEventListener('click',e=>{const c=e.target.closest('.chip');if(!c|
 $('pile').addEventListener('click',()=>{if(phase==='bet'&&!busy&&bet){bet=0;snd('chip');say('Bet cleared');render()}});
 $('acts').addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(b&&!b.disabled)act(b.dataset.a)});
 $('dropB').addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(b)act(b.dataset.a)});
-$('plus').addEventListener('click',()=>{if(busy)return;drop('Add <b>$1,000</b> in chips to your balance?',[['keep','Not now'],['addYes','Add chips','lt']])});
+$('plus').addEventListener('click',()=>{if(owner)cashier()});
+/* owner cashier: hold the balance for 2 seconds to open it */
+let holdT;const bankEl=$('bank');
+bankEl.addEventListener('pointerdown',()=>{clearTimeout(holdT);holdT=setTimeout(()=>{buzz(20);cashier()},2000)});
+for(const ev of ['pointerup','pointerleave','pointercancel'])bankEl.addEventListener(ev,()=>clearTimeout(holdT));
+bankEl.addEventListener('contextmenu',e=>e.preventDefault());
+const OWNER={salt:'7297068c3cee2cdadb14166ea54366f4',h:'1f6e5fe2316b29f741b0b874a4cd7b6746d86dc069f1905667ab9c0a5461bd52'};
+const hex=b=>[...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,'0')).join('');
+async function codeOK(c){try{const k=await crypto.subtle.importKey('raw',new TextEncoder().encode(c.trim().toUpperCase()),'PBKDF2',false,['deriveBits']);
+  const bits=await crypto.subtle.deriveBits({name:'PBKDF2',salt:new TextEncoder().encode(OWNER.salt),iterations:200000,hash:'SHA-256'},k,256);return hex(bits)===OWNER.h}catch(e){return false}}
+let tries=0,lockUntil=0;
+function cashier(){const c=$('cashBody');
+  if(!owner){c.innerHTML=`<p class="note">Owner only. Enter your owner code to unlock adding chips on this device.</p><input class="codeIn" id="ownCode" autocomplete="off" autocapitalize="characters" spellcheck="false" aria-label="Owner code"><button class="btn lt" id="ownGo" style="width:100%">Unlock</button><div class="ok" id="ownMsg" aria-live="polite"></div>`;
+    $('ownGo').onclick=async()=>{const m=$('ownMsg');if(Date.now()<lockUntil){m.style.color='#ff9b8f';m.textContent='Too many tries. Wait a moment.';return}
+      m.style.color='';m.textContent='Checking…';if(await codeOK($('ownCode').value)){owner=true;store('bj-owner',1);tries=0;render();cashier()}
+      else{tries++;if(tries>=3){lockUntil=Date.now()+30e3;tries=0}m.style.color='#ff9b8f';m.textContent='That code isn’t right.'}};}
+  else{c.innerHTML=`<p class="note">Add chips to this device’s balance.</p><div class="amts">${[1000,10000,100000,1000000].map(v=>`<button class="btn" data-add="${v}">+${money(v)}</button>`).join('')}</div>
+    <input class="codeIn" id="ownAmt" inputmode="numeric" placeholder="Other amount" aria-label="Other amount" style="letter-spacing:0;text-transform:none"><button class="btn lt" id="ownAdd" style="width:100%;margin-bottom:14px">Add amount</button>
+    <div class="ok" id="ownMsg" aria-live="polite"></div><button class="link" id="ownLock">Lock this device <span aria-hidden="true">›</span></button>`;
+    const add=v=>{v=Math.floor(Number(v));if(!(v>0)||v>1e9){$('ownMsg').textContent='Enter an amount up to $1,000,000,000.';return}bank+=v;snd('win');bankUp();render();$('ownMsg').textContent='Added '+money(v)+'. Balance '+money(bank)+'.'};
+    c.querySelectorAll('[data-add]').forEach(b=>b.onclick=()=>add(b.dataset.add));$('ownAdd').onclick=()=>add($('ownAmt').value);
+    $('ownLock').onclick=()=>{owner=false;try{localStorage.removeItem('bj-owner')}catch(e){}render();cashier()}}
+  openSheet('cash');const f=$('ownCode');if(f)setTimeout(()=>f.focus(),50)}
 $('menuBtn').addEventListener('click',()=>{menu();openSheet('menu')});
 $('tables').addEventListener('click',e=>{const b=e.target.closest('.tbl');if(!b||b.disabled)return;tableId=b.dataset.t;fitSides();const t=T();
   bet=Math.min(Math.max(bet,t.min),t.max);if(bet>bank)bet=0;snd('chip');say('');menu();render()});
@@ -554,7 +604,7 @@ $('reset').addEventListener('click',e=>{const b=e.currentTarget;if(b.dataset.c!=
   b.dataset.c='';b.textContent='Reset all';if(busy||phase!=='bet')return;bank=1000;bet=0;lastBet=0;stats=fresh();hist=[];render();sheet();say('Fresh start: $1,000')});
 $('name').addEventListener('input',e=>{name=e.target.value.slice(0,16);save();$('code').value=encode()});
 $('copy').addEventListener('click',async()=>{const c=$('code');$('ok').style.color='';try{await navigator.clipboard.writeText(c.value);$('ok').textContent='Copied. Keep it somewhere safe.'}catch(e){c.focus();c.select();$('ok').textContent='Select the code above and copy it.'}});
-$('restore').addEventListener('click',()=>{let S;try{S=decode($('paste').value)}catch(e){$('ok').textContent='That code doesn’t look right. Check you pasted all of it.';$('ok').style.color='#ff9b8f';return}
+$('restore').addEventListener('click',()=>{let S;try{S=decode($('paste').value)}catch(e){$('ok').textContent=e==='old'?'That’s an older save code. Open the game you copied it from and copy a fresh code.':'That code doesn’t look right. Check you pasted all of it.';$('ok').style.color='#ff9b8f';return}
   if(busy||phase!=='bet'){$('ok').textContent='Finish the current hand first.';return}
   applyProfile(S);bet=0;sr=null;dealer=[];hands=[];$('paste').value='';render();sheet();$('ok').style.color='';$('ok').textContent='Restored '+(name||'your save')+' with '+money(bank)+'.';say('Save restored')});
 document.addEventListener('keydown',e=>{const k=e.key.toLowerCase();
@@ -579,7 +629,7 @@ addEventListener('appinstalled',()=>{installEvt=null;installUI();drop('Installed
 $('installBtn').addEventListener('click',async()=>{if(!installEvt)return;installEvt.prompt();try{await installEvt.userChoice}catch(e){}installEvt=null;installUI()});
 installUI();
 /* updates: the app checks GitHub for a newer version when opened or brought back */
-const APP_VERSION='2026.12.07-2';
+const APP_VERSION='2026.12.07-3';
 let updShown=false;
 async function checkUpdate(){if(updShown||!navigator.onLine||window.top!==window||!/^https?:$/.test(location.protocol))return;
   try{const r=await fetch('version.json?t='+Date.now(),{cache:'no-store'});if(!r.ok)return;const {v}=await r.json();
