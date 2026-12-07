@@ -36,7 +36,7 @@ button{font:inherit;color:inherit}
 .menuBtn{position:absolute;top:calc(38px + env(safe-area-inset-top));left:14px;z-index:3;min-height:44px;padding:0 8px;border:0;background:none;cursor:pointer;display:flex;align-items:center;gap:7px;
  font:600 17px Bitter,serif;letter-spacing:.04em;text-decoration:underline;text-underline-offset:4px;text-decoration-thickness:1.5px;text-shadow:0 1px 2px rgba(0,0,0,.35)}
 .menuBtn svg{width:18px;height:18px;fill:#fff}
-.shoe{position:absolute;top:-26px;right:-22px;width:130px;height:118px;transform:rotate(28deg);border-radius:14px;background:linear-gradient(160deg,#2f2f2f,#0b0b0b);box-shadow:-4px 10px 22px rgba(0,0,0,.5),inset 0 1px 0 rgba(255,255,255,.12);z-index:1}
+.shoe{position:absolute;top:calc(-26px + env(safe-area-inset-top));right:-22px;width:130px;height:118px;transform:rotate(28deg);border-radius:14px;background:linear-gradient(160deg,#2f2f2f,#0b0b0b);box-shadow:-4px 10px 22px rgba(0,0,0,.5),inset 0 1px 0 rgba(255,255,255,.12);z-index:1}
 .shoe::after{content:"";position:absolute;left:14px;right:14px;bottom:10px;height:50px;border-radius:5px;border:4px solid #f7f6f2;background:repeating-linear-gradient(45deg,#26448f 0 2px,#f7f6f2 2px 5px),#f7f6f2;background-blend-mode:multiply}
 .area{display:flex;flex-direction:column;align-items:center;justify-content:center;position:relative;z-index:1;width:100%}
 .hands{display:flex;gap:16px;flex-wrap:wrap;justify-content:center;align-items:center}
@@ -199,6 +199,7 @@ button{font:inherit;color:inherit}
 .btn.lt{background:linear-gradient(#f6f6f4,#e1e1de);color:#222;font-weight:600;box-shadow:inset 0 1px 0 #fff,0 1px 1px rgba(0,0,0,.35),0 3px 6px rgba(0,0,0,.2)}
 .btn.lt:active:not(:disabled){background:#d6d6d2}
 .btn:disabled{opacity:.35}
+.btn.lt:disabled{opacity:1;background:linear-gradient(#b9b9b4,#a9a9a4);color:#6e6e69;box-shadow:inset 0 1px 0 rgba(255,255,255,.35),0 1px 1px rgba(0,0,0,.3)}
 .tip{min-height:44px;font-weight:500;font-size:15px}
 .acts>div:has(>:nth-child(4)){gap:8px}.acts>div:has(>:nth-child(4)) .btn{font-size:14px}
 @media(max-width:420px){.btn{font-size:16px}.acts>div{gap:9px}}
@@ -447,6 +448,7 @@ function reveal(){if(dealer[1].hidden){dealer[1].hidden=false;dealer[1].wasHidde
 async function act(a){
   if(busy)return;const t=T(),h=hands[active];
   if(a==='keep'){hideDrop();return}
+  if(a==='update'){hideDrop();try{const reg=await navigator.serviceWorker?.getRegistration();await reg?.update()}catch(e){}location.reload();return}
   if(a==='addYes'){hideDrop();bank+=1000;snd('chip');bankUp();say('Added $1,000');render();return}
   if(a==='max'&&phase==='bet'){const m=Math.min(t.max,bank);if(m<t.min){say('Not enough chips for this table');return}bet=m;snd('chip');say('');render();return}
   if(a==='deal')return deal();
@@ -576,6 +578,14 @@ addEventListener('beforeinstallprompt',e=>{e.preventDefault();installEvt=e;insta
 addEventListener('appinstalled',()=>{installEvt=null;installUI();drop('Installed. Open Blackjack from your home screen.',[],3000)});
 $('installBtn').addEventListener('click',async()=>{if(!installEvt)return;installEvt.prompt();try{await installEvt.userChoice}catch(e){}installEvt=null;installUI()});
 installUI();
+/* updates: the app checks GitHub for a newer version when opened or brought back */
+const APP_VERSION='2026.12.07-2';
+let updShown=false;
+async function checkUpdate(){if(updShown||!navigator.onLine||window.top!==window||!/^https?:$/.test(location.protocol))return;
+  try{const r=await fetch('version.json?t='+Date.now(),{cache:'no-store'});if(!r.ok)return;const {v}=await r.json();
+    if(v&&v!==APP_VERSION){updShown=true;drop('<b>New version ready.</b> Update now? Your game is saved.',[['keep','Later'],['update','Update','lt']])}}catch(e){}}
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)checkUpdate()});
+setTimeout(checkUpdate,2500);
 if('serviceWorker' in navigator&&(location.protocol==='https:'||location.hostname==='localhost')&&window.top===window){try{navigator.serviceWorker.register('sw.js').catch(()=>{})}catch(e){}}
 if(!standalone&&iOS&&window.top===window&&!store('bj-ioshint')){store('bj-ioshint',1);setTimeout(()=>drop('Play it like an app: tap <b>Share</b>, then <b>Add to Home Screen</b>.',[['keep','Got it']]),1200)}
 const back=load();if(!shoe.length)newShoe();

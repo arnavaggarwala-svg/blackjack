@@ -1,6 +1,6 @@
 // Offline support: keeps the game and its fonts on the phone.
 // Bump VERSION whenever the game changes so phones pick up the new copy.
-const VERSION = 'bj-v1';
+const VERSION = 'bj-2026.12.07-2';
 const SHELL = ['./', './index.html', './manifest.webmanifest', './icons/icon-192.png', './icons/icon-512.png', './icons/apple-touch-icon.png'];
 
 self.addEventListener('install', e => {
@@ -16,6 +16,8 @@ self.addEventListener('activate', e => {
 self.addEventListener('fetch', e => {
   const req = e.request;
   if (req.method !== 'GET') return;
+  // Never cache the version check, so the app always sees the newest version number.
+  if (new URL(req.url).pathname.endsWith('/version.json')) return;
   // The page itself: try the network first so updates arrive, fall back to the saved copy offline.
   if (req.mode === 'navigate') {
     e.respondWith(fetch(req).then(res => {
