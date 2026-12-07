@@ -419,7 +419,8 @@ function handHTML(cards,extra,cls,isBj){
 
 function chipsFor(n){const out=[],den=[...new Set([...T().chips,1,5,25,100,500,1000,5000])].sort((a,b)=>b-a);for(const v of den)while(n>=v&&out.length<12){out.push(v);n-=v}return out}
 const chipHTML=(v,attrs='')=>`<button class="chip" data-v="${v}" ${attrs}><b>${chipLbl(v)}</b></button>`;
-const canSplit=h=>h&&h.cards.length===2&&val(h.cards[0].r)===val(h.cards[1].r)&&bank>=h.bet&&hands.length<4;
+const isPair=h=>h&&h.cards.length===2&&val(h.cards[0].r)===val(h.cards[1].r)&&hands.length<4;
+const canSplit=h=>isPair(h)&&bank>=h.bet;
 const canSur=h=>h&&dealer[0]&&dealer[0].r==='A'&&hands.length===1&&h.cards.length===2&&!h.split&&!h.res;
 function render(){
   save();const t=T(),inBet=phase==='bet';document.body.classList.toggle('playing',!inBet);
@@ -448,9 +449,10 @@ function render(){
   else if(phase==='ins'){b.push(['insNo','No insurance']);if(bank>=hands[0].bet/2)b.push(['insYes','Insure '+money(hands[0].bet/2)])}
   else if(phase==='play'&&!busy){
     /* fixed slots: Stand and Hit never move. A slot whose button isn't allowed stays empty instead of closing up. */
-    if(canSplit(h)||hands.length>1)splitSeen=true;
-    if(splitSeen)b.push(canSplit(h)?['split',ICON.split+'Split']:['_']);
-    b.push(h.cards.length===2&&bank>=h.bet?['double','<span class="x2">×<big>2</big></span> Double']:['_']);
+    /* a move you could make but can't afford stays visible, greyed out */
+    if(isPair(h)||hands.length>1)splitSeen=true;
+    if(splitSeen)b.push(isPair(h)?['split',ICON.split+'Split',bank<h.bet]:['_']);
+    b.push(h.cards.length===2?['double','<span class="x2">×<big>2</big></span> Double',bank<h.bet]:['_']);
     b.push(['stand',ICON.stand+'Stand'],['hit',ICON.hit+'Hit'])}
   else tip=phase==='dealer'?'Dealer’s turn':'Dealing…';
   $('acts').innerHTML=b.length?`<div style="grid-template-columns:repeat(${b.length===1?1:Math.max(3,b.length)},minmax(0,1fr))">${b.map(([a,l,dis,c])=>a==='_'?'<span class="slot" aria-hidden="true"></span>':`<button class="btn ${c||''}" data-a="${a}" ${dis||busy?'disabled':''}>${l}</button>`).join('')}</div>`+(tip?`<p class="small">${tip}</p>`:''):`<p class="tip">${tip}</p>`;
@@ -677,7 +679,7 @@ addEventListener('appinstalled',()=>{installEvt=null;installUI();drop('Installed
 $('installBtn').addEventListener('click',async()=>{if(!installEvt)return;installEvt.prompt();try{await installEvt.userChoice}catch(e){}installEvt=null;installUI()});
 installUI();
 /* updates: the app checks GitHub for a newer version when opened or brought back */
-const APP_VERSION='2026.12.07-14';
+const APP_VERSION='2026.12.07-15';
 let updShown=false;
 async function checkUpdate(){if(updShown||!navigator.onLine||window.top!==window||!/^https?:$/.test(location.protocol))return;
   try{const r=await fetch('version.json?t='+Date.now(),{cache:'no-store'});if(!r.ok)return;const {v}=await r.json();
