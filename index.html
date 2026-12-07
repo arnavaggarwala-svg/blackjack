@@ -29,7 +29,7 @@
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
 html,body{height:100%}html{background:#5c3418}
-body{margin:0;touch-action:manipulation;overscroll-behavior:none;-webkit-touch-callout:none;background:var(--felt2);color:var(--ink);font:16px/1.4 Bitter,Georgia,serif;overflow-x:clip;display:flex;flex-direction:column;position:fixed;inset:0;user-select:none;-webkit-user-select:none}
+body{margin:0;touch-action:manipulation;overscroll-behavior:none;-webkit-touch-callout:none;background:#5c3418;color:var(--ink);font:16px/1.4 Bitter,Georgia,serif;overflow-x:clip;display:flex;flex-direction:column;position:fixed;inset:0;user-select:none;-webkit-user-select:none}
 button{font:inherit;color:inherit}
 .felt{flex:1;position:relative;display:grid;grid-template-rows:minmax(0,1fr) auto minmax(0,1fr);justify-items:center;padding:calc(64px + env(safe-area-inset-top)) 12px 12px;overflow:hidden;min-height:0;
  background:radial-gradient(120% 75% at 50% 40%,#1b8a3e 0%,var(--felt) 45%,var(--felt2) 100%)}
@@ -259,11 +259,11 @@ body>*{transition:opacity .28s ease}.boot body>*{opacity:0}
   <section class="area"><div class="hands" id="dealer"></div></section>
   <section class="mid">
     <div class="betbox"><div class="tag" id="betTag">BET : $0</div><div class="sideinfo" id="sideInfo"></div><button class="pile" id="pile" aria-label="Clear bet"></button></div>
-    <svg class="print" viewBox="0 0 420 104" role="img" aria-label="Blackjack pays 3 to 2. Dealer must stand on a 17 and draw to 16. Insurance pays 2 to 1.">
+    <svg class="print" viewBox="0 0 420 104" role="img" aria-label="Blackjack pays 3 to 2. Dealer must stand on a 17 and draw to 16. Dealer checks for blackjack.">
       <text x="210" y="26" font-size="25" text-anchor="middle">BLACKJACK PAYS 3 TO 2</text>
       <text x="210" y="50" font-size="15" text-anchor="middle" font-weight="700">Dealer must stand on a 17 and draw to 16</text>
       <path d="M62 62H358L344 80L358 98H62L76 80Z"/>
-      <text x="210" y="88" font-size="22" text-anchor="middle">Insurance pays 2 to 1</text>
+      <text x="210" y="88" font-size="22" text-anchor="middle">Dealer checks for blackjack</text>
     </svg>
     <div class="lim" id="lim"></div>
     <div class="msg" id="msg" aria-live="polite"></div>
@@ -296,7 +296,7 @@ body>*{transition:opacity .28s ease}.boot body>*{opacity:0}
     <details><summary>Table rules</summary><ul class="rl">
       <li>6 decks, reshuffled when about a quarter is left</li><li>Dealer stands on all 17s; blackjack pays 3 to 2</li>
       <li>Double on any first two cards, also after a split</li><li>Split any two cards of the same value (two 8s, or a king and a jack), up to 4 hands; split aces get one card each</li>
-      <li>Surrender is offered only when the dealer shows an ace: give up your first two cards for half your bet back, after the dealer checks for blackjack</li><li>Insurance pays 2 to 1</li></ul></details>
+      <li>Surrender is offered only when the dealer shows an ace: give up your first two cards for half your bet back, after the dealer checks for blackjack</li><li>No insurance: when the dealer has blackjack the hand ends straight away</li></ul></details>
   </section>
 </div></div>
 
@@ -479,7 +479,6 @@ async function deal(){splitSeen=false;
   for(const [who,hid] of [['p'],['d'],['p'],['d',true]]){(who==='p'?hands[0].cards:dealer).push(draw(hid));snd('card');render();await sleep(320)}
   await sideBets();
   busy=false;
-  if(dealer[0].r==='A'&&bank>=bet/2&&!isBJ(hands[0])){phase='ins';say('Insurance?');render();return}
   await peek();
 }
 async function sideBets(){
@@ -678,7 +677,7 @@ addEventListener('appinstalled',()=>{installEvt=null;installUI();drop('Installed
 $('installBtn').addEventListener('click',async()=>{if(!installEvt)return;installEvt.prompt();try{await installEvt.userChoice}catch(e){}installEvt=null;installUI()});
 installUI();
 /* updates: the app checks GitHub for a newer version when opened or brought back */
-const APP_VERSION='2026.12.07-13';
+const APP_VERSION='2026.12.07-14';
 let updShown=false;
 async function checkUpdate(){if(updShown||!navigator.onLine||window.top!==window||!/^https?:$/.test(location.protocol))return;
   try{const r=await fetch('version.json?t='+Date.now(),{cache:'no-store'});if(!r.ok)return;const {v}=await r.json();
