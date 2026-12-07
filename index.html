@@ -108,7 +108,7 @@ button{font:inherit;color:inherit}
 .chips:not(.off) .chip:hover:not(:disabled){transform:translateY(-4px)}
 .chip:disabled{filter:grayscale(.7) brightness(.65);cursor:not-allowed}
 .chip[data-v="5"]{--c:#c81f2b}.chip[data-v="10"]{--c:#1f5fbf}.chip[data-v="25"]{--c:#178a47}.chip[data-v="50"]{--c:#d9731b}.chip[data-v="100"]{--c:#1b1b1b}
-.chip[data-v="250"]{--c:#c93d82}.chip[data-v="500"]{--c:#6a2ea6}.chip[data-v="1000"]{--c:#c99a12}.chip[data-v="5000"]{--c:#7a4a21}
+.chip[data-v="250"]{--c:#c93d82}.chip[data-v="500"]{--c:#6a2ea6}.chip[data-v="1000"]{--c:#c99a12}.chip[data-v="5000"]{--c:#7a4a21}.chip[data-v="10000"]{--c:#0e7c7b}.chip[data-v="100000"]{--c:#8c1c2c}.chip[data-v="1000000"]{--c:#3b2c86}.chip[data-v="1000000"]::before{background:radial-gradient(circle,#fff8e6 0 58%,#ecd9a8)}
 .fly{position:fixed;z-index:50;pointer-events:none;margin:0}
 .acts{display:grid;gap:8px;width:100%;max-width:640px;min-height:52px}
 .acts>div{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:10px}
@@ -147,7 +147,7 @@ button{font:inherit;color:inherit}
 .tbl{border:1.5px solid var(--line);background:#232624;border-radius:10px;padding:10px 12px;text-align:left;cursor:pointer;min-height:64px}
 .tbl b{display:block;font-size:16px}.tbl small{color:var(--mut);font-size:14px;font-variant-numeric:tabular-nums}
 .tbl[aria-pressed=true]{border-color:#e9e9e6;background:#2c302d}
-.tbl:disabled{opacity:.45;cursor:not-allowed}
+.tbl:disabled{opacity:.45;cursor:not-allowed}.tbl:last-child:nth-child(odd){grid-column:1/-1}
 .sbrow{margin-bottom:14px}.sbrow>div:first-child{display:flex;justify-content:space-between;gap:10px;align-items:baseline;margin-bottom:8px}
 .sbrow b{font-size:16px}.sbrow small{color:var(--mut);font-size:13px;text-align:right}
 .seg{display:flex;border:1.5px solid var(--line);border-radius:9px;overflow:hidden}
@@ -301,7 +301,8 @@ body>*{transition:opacity .28s ease}.boot body>*{opacity:0}
 const $=id=>document.getElementById(id);
 const SUITS=['♠','♥','♦','♣'],RANKS=['A','2','3','4','5','6','7','8','9','10','J','Q','K'];
 const TABLES=[{id:'starter',name:'Starter',min:1,max:100,chips:[1,5,10,25,100]},{id:'classic',name:'Classic',min:5,max:500,chips:[5,10,25,100,500]},
- {id:'high',name:'High roller',min:25,max:2500,chips:[25,50,100,500,1000]},{id:'vip',name:'VIP',min:100,max:10000,chips:[100,250,500,1000,5000]}];
+ {id:'high',name:'High roller',min:25,max:2500,chips:[25,50,100,500,1000]},{id:'vip',name:'VIP',min:100,max:10000,chips:[100,250,500,1000,5000]},
+ {id:'nolimit',name:'Unlimited',min:100,max:Infinity,chips:[100,1000,10000,100000,1000000]}];
 const L=33,R=67,C=50;
 const PIPS={2:[[C,20],[C,80]],3:[[C,20],[C,50],[C,80]],4:[[L,20],[R,20],[L,80],[R,80]],5:[[L,20],[R,20],[C,50],[L,80],[R,80]],
  6:[[L,20],[R,20],[L,50],[R,50],[L,80],[R,80]],7:[[L,20],[R,20],[C,35],[L,50],[R,50],[L,80],[R,80]],
@@ -311,7 +312,8 @@ const ICON={stand:'<svg viewBox="0 0 24 24"><path d="M8.5 21c-2 0-3.3-1.2-4.1-2.
  hit:'<svg viewBox="0 0 24 24"><path d="M5 3h9a2 2 0 0 1 2 2v3h-2V5H5v14h4v2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2zm11 7h2v4h4v2h-4v4h-2v-4h-4v-2h4z"/></svg>',
  split:'<svg viewBox="0 0 24 24"><path d="M3 5a2 2 0 0 1 2-2h5a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2zm2 0v12h5V5zm9-1h5a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-5zm0 2v12h5V6z"/></svg>'};
 const money=n=>'$'+n.toLocaleString('en-US',{minimumFractionDigits:n%1?2:0,maximumFractionDigits:2});
-const chipLbl=v=>v>=1000?v/1000+'K':v;
+const chipLbl=v=>v>=1e6?v/1e6+'M':v>=1000?v/1000+'K':v;
+const lim=t=>t.max===Infinity?money(t.min)+' – no limit':money(t.min)+' – '+money(t.max);
 const RM=matchMedia('(prefers-reduced-motion:reduce)').matches;
 const sleep=ms=>new Promise(r=>setTimeout(r,RM?ms/3:ms));
 const store=(k,v)=>{try{if(v===undefined)return JSON.parse(localStorage.getItem(k));localStorage.setItem(k,JSON.stringify(v))}catch(e){return null}};
@@ -412,12 +414,12 @@ function render(){
   $('sideInfo').textContent=parts.length?'+ '+parts.join(' · '):'';
   $('pile').innerHTML=chipsFor(main).map((v,i)=>chipHTML(v,`tabindex="-1" aria-hidden="true" style="bottom:${i*4}px"`)).join('');
   $('pile').disabled=!inBet||!bet;
-  $('lim').textContent=`${t.name} table · ${money(t.min)} – ${money(t.max)}`;
+  $('lim').textContent=`${t.name} table · ${lim(t)}`;
   $('bank').textContent=money(bank);
   $('chips').className='chips'+(inBet&&!busy?'':' off');
   $('chips').innerHTML=t.chips.map(v=>chipHTML(v,`${inBet&&!busy&&(bet+v>t.max||bet+v>bank)?'disabled':''} ${inBet?'':'tabindex="-1"'} aria-label="Add ${money(v)}"`)).join('');
   const h=hands[active],b=[];let tip='';
-  if(inBet){b.push(['max','Max. bet',bank<t.min],['deal',bet&&bet<t.min?'Min. '+money(t.min):'Deal',!bet||bet<t.min,'lt']);if(bank<1&&!bet){const wait=REFILL_MS-(Date.now()-lastRefill);b.length=0;if(wait<=0)b.push(['refill','Free refill +$1,000',false,'lt']);else tip='Out of chips. Free refill in '+fmtWait(wait)+'.'}
+  if(inBet){b.push(['max',t.max===Infinity?'All in':'Max. bet',bank<t.min],['deal',bet&&bet<t.min?'Min. '+money(t.min):'Deal',!bet||bet<t.min,'lt']);if(bank<1&&!bet){const wait=REFILL_MS-(Date.now()-lastRefill);b.length=0;if(wait<=0)b.push(['refill','Free refill +$1,000',false,'lt']);else tip='Out of chips. Free refill in '+fmtWait(wait)+'.'}
     else if(bank<t.min&&bet<t.min)tip='Not enough chips for this table. Pick a lower table in the menu.'}
   else if(phase==='ins'){b.push(['insNo','No insurance']);if(bank>=hands[0].bet/2)b.push(['insYes','Insure '+money(hands[0].bet/2)])}
   else if(phase==='play'&&!busy){if(h.cards.length===2&&bank>=h.bet)b.push(['double','<span class="x2">×<big>2</big></span> Double']);if(canSplit(h))b.push(['split',ICON.split+'Split']);
@@ -541,8 +543,8 @@ function fly(from,v){if(RM)return;const r=from.getBoundingClientRect(),t=$('pile
 
 /* menu */
 function menu(){const t=T(),lock=phase!=='bet'||busy;ODDS=ODDS||odds();
-  $('tables').innerHTML=TABLES.map(x=>`<button class="tbl" data-t="${x.id}" aria-pressed="${x.id===tableId}" ${lock?'disabled':''}><b>${x.name}</b><small>${money(x.min)} – ${money(x.max)}</small></button>`).join('');
-  $('tableNote').textContent=lock?'You can change tables between hands.':`Main bet from ${money(t.min)} to ${money(t.max)}.`;
+  $('tables').innerHTML=TABLES.map(x=>`<button class="tbl" data-t="${x.id}" aria-pressed="${x.id===tableId}" ${lock?'disabled':''}><b>${x.name}</b><small>${lim(x)}</small></button>`).join('');
+  $('tableNote').textContent=lock?'You can change tables between hands.':(t.max===Infinity?`Main bet from ${money(t.min)}, no maximum.`:`Main bet from ${money(t.min)} to ${money(t.max)}.`);
   for(const k of ['pp','t3'])$(k+'Seg').innerHTML=sideOpts().map(v=>`<button data-k="${k}" data-v="${v}" aria-pressed="${sideAmt[k]===v}" ${lock?'disabled':''}>${v?money(v):'Off'}</button>`).join('');
   $('ppOdds').textContent=`Wins ${pct(ODDS.pp.win,1)} · house edge ${pct(ODDS.pp.edge,1)}`;
   $('t3Odds').textContent=`Wins ${pct(ODDS.t3.win,1)} · house edge ${pct(ODDS.t3.edge,1)}`;
@@ -635,7 +637,7 @@ addEventListener('appinstalled',()=>{installEvt=null;installUI();drop('Installed
 $('installBtn').addEventListener('click',async()=>{if(!installEvt)return;installEvt.prompt();try{await installEvt.userChoice}catch(e){}installEvt=null;installUI()});
 installUI();
 /* updates: the app checks GitHub for a newer version when opened or brought back */
-const APP_VERSION='2026.12.07-4';
+const APP_VERSION='2026.12.07-5';
 let updShown=false;
 async function checkUpdate(){if(updShown||!navigator.onLine||window.top!==window||!/^https?:$/.test(location.protocol))return;
   try{const r=await fetch('version.json?t='+Date.now(),{cache:'no-store'});if(!r.ok)return;const {v}=await r.json();
