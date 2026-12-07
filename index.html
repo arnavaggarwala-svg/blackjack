@@ -613,7 +613,7 @@ bankEl.addEventListener('pointerdown',()=>{clearTimeout(holdT);holdT=setTimeout(
 for(const ev of ['pointerup','pointerleave','pointercancel'])bankEl.addEventListener(ev,()=>clearTimeout(holdT));
 bankEl.addEventListener('contextmenu',e=>e.preventDefault());
 let taps=[];bankEl.addEventListener('click',()=>{const n=Date.now();taps=taps.filter(t=>n-t<1500);taps.push(n);if(taps.length>=5){taps=[];clearTimeout(holdT);cashier()}});
-const OWNER={salt:'7297068c3cee2cdadb14166ea54366f4',h:'1f6e5fe2316b29f741b0b874a4cd7b6746d86dc069f1905667ab9c0a5461bd52'};
+const OWNER={salt:'f4f7630a022f4b232c47229528295b42',h:'d0a19ff6d590654896e5ee5c3e28b8fd28596ea6ed2917832e9f016f4282e007'};
 const hex=b=>[...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,'0')).join('');
 async function codeOK(c){try{const k=await crypto.subtle.importKey('raw',new TextEncoder().encode(c.trim().toUpperCase()),'PBKDF2',false,['deriveBits']);
   const bits=await crypto.subtle.deriveBits({name:'PBKDF2',salt:new TextEncoder().encode(OWNER.salt),iterations:200000,hash:'SHA-256'},k,256);return hex(bits)===OWNER.h}catch(e){return false}}
@@ -678,7 +678,7 @@ addEventListener('appinstalled',()=>{installEvt=null;installUI();drop('Installed
 $('installBtn').addEventListener('click',async()=>{if(!installEvt)return;installEvt.prompt();try{await installEvt.userChoice}catch(e){}installEvt=null;installUI()});
 installUI();
 /* updates: the app checks GitHub for a newer version when opened or brought back */
-const APP_VERSION='2026.12.07-12';
+const APP_VERSION='2026.12.07-13';
 let updShown=false;
 async function checkUpdate(){if(updShown||!navigator.onLine||window.top!==window||!/^https?:$/.test(location.protocol))return;
   try{const r=await fetch('version.json?t='+Date.now(),{cache:'no-store'});if(!r.ok)return;const {v}=await r.json();
