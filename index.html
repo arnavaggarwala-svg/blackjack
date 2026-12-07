@@ -428,10 +428,14 @@ function render(){
   if(inBet){b.push(['max',t.max===Infinity?'All in':'Max. bet',bank<t.min],['deal',bet&&bet<t.min?'Min. '+money(t.min):'Deal',!bet||bet<t.min,'lt']);if(bank<1&&!bet){const wait=REFILL_MS-(Date.now()-lastRefill);b.length=0;if(wait<=0)b.push(['refill','Free refill +$1,000',false,'lt']);else tip='Out of chips. Free refill in '+fmtWait(wait)+'.'}
     else if(bank<t.min&&bet<t.min)tip='Not enough chips for this table. Pick a lower table in the menu.'}
   else if(phase==='ins'){b.push(['insNo','No insurance']);if(bank>=hands[0].bet/2)b.push(['insYes','Insure '+money(hands[0].bet/2)])}
-  else if(phase==='play'&&!busy){if(h.cards.length===2&&bank>=h.bet)b.push(['double','<span class="x2">×<big>2</big></span> Double']);if(canSplit(h))b.push(['split',ICON.split+'Split']);
+  else if(phase==='play'&&!busy){
+    /* fixed slots: Stand and Hit never move. A slot whose button isn't allowed stays empty instead of closing up. */
+    if(canSplit(h)||hands.length>1)splitSeen=true;
+    if(splitSeen)b.push(canSplit(h)?['split',ICON.split+'Split']:['_']);
+    b.push(h.cards.length===2&&bank>=h.bet?['double','<span class="x2">×<big>2</big></span> Double']:['_']);
     b.push(['stand',ICON.stand+'Stand'],['hit',ICON.hit+'Hit'])}
   else tip=phase==='dealer'?'Dealer’s turn':'Dealing…';
-  $('acts').innerHTML=b.length?`<div style="grid-template-columns:repeat(${b.length===1?1:Math.max(3,b.length)},minmax(0,1fr))">${b.map(([a,l,dis,c])=>`<button class="btn ${c||''}" data-a="${a}" ${dis||busy?'disabled':''}>${l}</button>`).join('')}</div>`+(tip?`<p class="small">${tip}</p>`:''):`<p class="tip">${tip}</p>`;
+  $('acts').innerHTML=b.length?`<div style="grid-template-columns:repeat(${b.length===1?1:Math.max(3,b.length)},minmax(0,1fr))">${b.map(([a,l,dis,c])=>a==='_'?'<span class="slot" aria-hidden="true"></span>':`<button class="btn ${c||''}" data-a="${a}" ${dis||busy?'disabled':''}>${l}</button>`).join('')}</div>`+(tip?`<p class="small">${tip}</p>`:''):`<p class="tip">${tip}</p>`;
 }
 const REFILL_MS=20*3600e3;
 const fmtWait=ms=>{const t=Math.ceil(ms/60e3),h=Math.floor(t/60),m=t%60;return h?h+'h'+(m?' '+m+'m':''):m+'m'};
@@ -439,14 +443,14 @@ const say=t=>{const m=$('msg');m.textContent=t.trim();m.style.animation='none';m
 const bankUp=()=>{const o=$('bank');o.classList.remove('up');o.offsetWidth;o.classList.add('up')};
 
 /* top pop-up */
-let dropTimer,dropKind='';
+let dropTimer,dropKind='',splitSeen=false;
 function drop(html,btns=[],ms=0,inline=false,kind=''){clearTimeout(dropTimer);dropKind=kind;const d=$('drop');$('dropT').innerHTML=html;
   $('dropB').innerHTML=btns.map(([a,l,c])=>`<button class="btn ${c||''}" data-a="${a}">${l}</button>`).join('');
   d.classList.toggle('note',!btns.length);d.classList.toggle('inline',inline);d.hidden=false;d.style.animation='none';d.offsetWidth;d.style.animation='';if(ms)dropTimer=setTimeout(hideDrop,ms)}
 const hideDrop=()=>{clearTimeout(dropTimer);dropKind='';$('drop').hidden=true};
 function offerSurrender(){const h=hands[0];if(phase==='play'&&canSur(h))drop(`Dealer shows an ace. <b>Surrender?</b> Get ${money(h.bet/2)} back.`,[['surrender','Surrender','lt'],['keep','×','xs']],0,true,'sur')}
 
-async function deal(){
+async function deal(){splitSeen=false;
   const t=T();if(busy||phase!=='bet')return;
   if(bet<t.min||bet>t.max||bet>bank){say(bet>bank?'Not enough chips':'Minimum bet is '+money(t.min));return}
   busy=true;hideDrop();
@@ -656,7 +660,7 @@ addEventListener('appinstalled',()=>{installEvt=null;installUI();drop('Installed
 $('installBtn').addEventListener('click',async()=>{if(!installEvt)return;installEvt.prompt();try{await installEvt.userChoice}catch(e){}installEvt=null;installUI()});
 installUI();
 /* updates: the app checks GitHub for a newer version when opened or brought back */
-const APP_VERSION='2026.12.07-10';
+const APP_VERSION='2026.12.07-11';
 let updShown=false;
 async function checkUpdate(){if(updShown||!navigator.onLine||window.top!==window||!/^https?:$/.test(location.protocol))return;
   try{const r=await fetch('version.json?t='+Date.now(),{cache:'no-store'});if(!r.ok)return;const {v}=await r.json();
