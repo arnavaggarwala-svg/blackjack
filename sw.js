@@ -1,7 +1,7 @@
 // Offline support: keeps the game and its fonts on the phone.
 // Bump VERSION whenever the game changes so phones pick up the new copy.
-const VERSION = 'bj-2026.12.07-3';
-const SHELL = ['./', './index.html', './manifest.webmanifest', './icons/icon-192.png', './icons/icon-512.png', './icons/apple-touch-icon.png'];
+const VERSION = 'bj-2026.12.07-4';
+const SHELL = ['./', './index.html', './fonts/bitter.woff2', './fonts/oswald.woff2', './manifest.webmanifest', './icons/icon-192.png', './icons/icon-512.png', './icons/apple-touch-icon.png'];
 
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(VERSION).then(c => c.addAll(SHELL)).then(() => self.skipWaiting()));
