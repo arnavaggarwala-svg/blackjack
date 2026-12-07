@@ -147,7 +147,7 @@ button{font:inherit;color:inherit}
 .tbl{border:1.5px solid var(--line);background:#232624;border-radius:10px;padding:10px 12px;text-align:left;cursor:pointer;min-height:64px}
 .tbl b{display:block;font-size:16px}.tbl small{color:var(--mut);font-size:14px;font-variant-numeric:tabular-nums}
 .tbl[aria-pressed=true]{border-color:#e9e9e6;background:#2c302d}
-.tbl:disabled{opacity:.45;cursor:not-allowed}.tbl:last-child:nth-child(odd){grid-column:1/-1}
+.tbl:disabled{opacity:.45;cursor:not-allowed}.tbl small.entry{display:block;font-size:12px;margin-top:2px;color:#8f9691}.tbl small.entry.no{color:#e0a48f}.tbl:last-child:nth-child(odd){grid-column:1/-1}
 .sbrow{margin-bottom:14px}.sbrow>div:first-child{display:flex;justify-content:space-between;gap:10px;align-items:baseline;margin-bottom:8px}
 .sbrow b{font-size:16px}.sbrow small{color:var(--mut);font-size:13px;text-align:right}
 .seg{display:flex;border:1.5px solid var(--line);border-radius:9px;overflow:hidden}
@@ -300,9 +300,9 @@ body>*{transition:opacity .28s ease}.boot body>*{opacity:0}
 {
 const $=id=>document.getElementById(id);
 const SUITS=['♠','♥','♦','♣'],RANKS=['A','2','3','4','5','6','7','8','9','10','J','Q','K'];
-const TABLES=[{id:'starter',name:'Starter',min:1,max:100,chips:[1,5,10,25,100]},{id:'classic',name:'Classic',min:5,max:500,chips:[5,10,25,100,500]},
- {id:'high',name:'High roller',min:25,max:2500,chips:[25,50,100,500,1000]},{id:'vip',name:'VIP',min:100,max:10000,chips:[100,250,500,1000,5000]},
- {id:'nolimit',name:'Unlimited',min:100,max:Infinity,chips:[100,1000,10000,100000,1000000]}];
+const TABLES=[{id:'starter',name:'Starter',entry:0,min:1,max:100,chips:[1,5,10,25,100]},{id:'classic',name:'Classic',entry:250,min:5,max:500,chips:[5,10,25,100,500]},
+ {id:'high',name:'High roller',entry:2500,min:25,max:2500,chips:[25,50,100,500,1000]},{id:'vip',name:'VIP',entry:25000,min:100,max:10000,chips:[100,250,500,1000,5000]},
+ {id:'nolimit',name:'Unlimited',entry:250000,min:100,max:Infinity,chips:[100,1000,10000,100000,1000000]}];
 const L=33,R=67,C=50;
 const PIPS={2:[[C,20],[C,80]],3:[[C,20],[C,50],[C,80]],4:[[L,20],[R,20],[L,80],[R,80]],5:[[L,20],[R,20],[C,50],[L,80],[R,80]],
  6:[[L,20],[R,20],[L,50],[R,50],[L,80],[R,80]],7:[[L,20],[R,20],[C,35],[L,50],[R,50],[L,80],[R,80]],
@@ -543,8 +543,8 @@ function fly(from,v){if(RM)return;const r=from.getBoundingClientRect(),t=$('pile
 
 /* menu */
 function menu(){const t=T(),lock=phase!=='bet'||busy;ODDS=ODDS||odds();
-  $('tables').innerHTML=TABLES.map(x=>`<button class="tbl" data-t="${x.id}" aria-pressed="${x.id===tableId}" ${lock?'disabled':''}><b>${x.name}</b><small>${lim(x)}</small></button>`).join('');
-  $('tableNote').textContent=lock?'You can change tables between hands.':(t.max===Infinity?`Main bet from ${money(t.min)}, no maximum.`:`Main bet from ${money(t.min)} to ${money(t.max)}.`);
+  $('tables').innerHTML=TABLES.map(x=>`<button class="tbl" data-t="${x.id}" aria-pressed="${x.id===tableId}" ${lock||(bank<x.entry&&x.id!==tableId)?'disabled':''}><b>${x.name}</b><small>${lim(x)}</small><small class="entry${bank<x.entry&&x.id!==tableId?' no':''}">${x.entry?(bank<x.entry&&x.id!==tableId?'Needs ':'Entry ')+money(x.entry):'No entry needed'}</small></button>`).join('');
+  $('tableNote').textContent=lock?'You can change tables between hands.':(t.max===Infinity?`Main bet from ${money(t.min)}, no maximum.`:`Main bet from ${money(t.min)} to ${money(t.max)}.`)+(lock?'':' You need the entry balance to sit at a table.');
   for(const k of ['pp','t3'])$(k+'Seg').innerHTML=sideOpts().map(v=>`<button data-k="${k}" data-v="${v}" aria-pressed="${sideAmt[k]===v}" ${lock?'disabled':''}>${v?money(v):'Off'}</button>`).join('');
   $('ppOdds').textContent=`Wins ${pct(ODDS.pp.win,1)} · house edge ${pct(ODDS.pp.edge,1)}`;
   $('t3Odds').textContent=`Wins ${pct(ODDS.t3.win,1)} · house edge ${pct(ODDS.t3.edge,1)}`;
@@ -602,7 +602,7 @@ function cashier(){const c=$('cashBody');
     $('ownLock').onclick=()=>{owner=false;try{localStorage.removeItem('bj-owner')}catch(e){}render();cashier()}}
   openSheet('cash');const f=$('ownCode');if(f)setTimeout(()=>f.focus(),50)}
 $('menuBtn').addEventListener('click',()=>{menu();openSheet('menu')});
-$('tables').addEventListener('click',e=>{const b=e.target.closest('.tbl');if(!b||b.disabled)return;tableId=b.dataset.t;fitSides();const t=T();
+$('tables').addEventListener('click',e=>{const b=e.target.closest('.tbl');if(!b||b.disabled)return;{const x=TABLES.find(x=>x.id===b.dataset.t);if(x&&bank<x.entry&&x.id!==tableId)return}tableId=b.dataset.t;fitSides();const t=T();
   bet=Math.min(Math.max(bet,t.min),t.max);if(bet>bank)bet=0;snd('chip');say('');menu();render()});
 for(const k of ['pp','t3'])$(k+'Seg').addEventListener('click',e=>{const b=e.target.closest('button');if(!b||b.disabled)return;sideAmt[k]=+b.dataset.v;snd('chip');menu();render()});
 $('snd').addEventListener('click',()=>{muted=!muted;menu();save();snd('chip')});
@@ -637,7 +637,7 @@ addEventListener('appinstalled',()=>{installEvt=null;installUI();drop('Installed
 $('installBtn').addEventListener('click',async()=>{if(!installEvt)return;installEvt.prompt();try{await installEvt.userChoice}catch(e){}installEvt=null;installUI()});
 installUI();
 /* updates: the app checks GitHub for a newer version when opened or brought back */
-const APP_VERSION='2026.12.07-5';
+const APP_VERSION='2026.12.07-6';
 let updShown=false;
 async function checkUpdate(){if(updShown||!navigator.onLine||window.top!==window||!/^https?:$/.test(location.protocol))return;
   try{const r=await fetch('version.json?t='+Date.now(),{cache:'no-store'});if(!r.ok)return;const {v}=await r.json();
