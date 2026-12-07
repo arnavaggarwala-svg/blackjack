@@ -635,6 +635,14 @@ try{navigator.storage&&navigator.storage.persist&&navigator.storage.persist()}ca
 /* phone app: offline support and install */
 const standalone=matchMedia('(display-mode: standalone)').matches||navigator.standalone===true;
 const iOS=/iphone|ipad|ipod/i.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
+/* iOS 26 home-screen apps can start with the screen measured too short (a strip at the bottom).
+   A one-pixel scroll makes iOS measure again, the same as pulling the page down by hand. */
+if(standalone&&iOS){const nudge=()=>{const r=document.documentElement,b=document.body;
+    r.style.height='calc(100% + 1px)';b.style.position='relative';b.style.height='100%';window.scrollTo(0,1);
+    requestAnimationFrame(()=>requestAnimationFrame(()=>{window.scrollTo(0,0);r.style.height='';b.style.position='';b.style.height=''}))},
+  soon=()=>[60,400,1200].forEach(t=>setTimeout(nudge,t));
+  soon();addEventListener('pageshow',soon);addEventListener('orientationchange',soon);
+  document.addEventListener('visibilitychange',()=>{if(!document.hidden)soon()})}
 let installEvt=null;
 function installUI(){const can=!standalone&&(installEvt||iOS);$('installRow').hidden=!can;
   $('installNote').hidden=!(iOS&&!installEvt);$('installNote').innerHTML='In Safari, tap <b>Share</b> (the square with an arrow), then <b>Add to Home Screen</b>.';
@@ -644,7 +652,7 @@ addEventListener('appinstalled',()=>{installEvt=null;installUI();drop('Installed
 $('installBtn').addEventListener('click',async()=>{if(!installEvt)return;installEvt.prompt();try{await installEvt.userChoice}catch(e){}installEvt=null;installUI()});
 installUI();
 /* updates: the app checks GitHub for a newer version when opened or brought back */
-const APP_VERSION='2026.12.07-8';
+const APP_VERSION='2026.12.07-9';
 let updShown=false;
 async function checkUpdate(){if(updShown||!navigator.onLine||window.top!==window||!/^https?:$/.test(location.protocol))return;
   try{const r=await fetch('version.json?t='+Date.now(),{cache:'no-store'});if(!r.ok)return;const {v}=await r.json();
