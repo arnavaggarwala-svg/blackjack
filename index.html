@@ -224,6 +224,13 @@ body>*{transition:opacity .28s ease}.boot body>*{opacity:0}
 @media(max-width:420px){.btn{font-size:16px}.acts>div{gap:9px}}
 @media(max-width:360px){.btn{font-size:15px}}
 @media(max-height:620px){.rail{gap:7px;padding-top:10px}}
+/* top of the table: ornament and menu tucked just under the status bar */
+.orn{top:max(14px,calc(env(safe-area-inset-top) + 4px))}
+.menuBtn{top:max(18px,calc(env(safe-area-inset-top) + 10px))}
+.felt{padding-top:max(60px,calc(env(safe-area-inset-top) + 52px))}
+.shoe{top:calc(-34px + env(safe-area-inset-top))}
+/* iPhone home-screen app: some iOS versions report a screen shorter than the real one, so size to the real screen */
+body.fullh{bottom:auto;height:var(--appH)}
 </style>
 </head>
 <body>
@@ -425,7 +432,7 @@ function render(){
   else if(phase==='play'&&!busy){if(h.cards.length===2&&bank>=h.bet)b.push(['double','<span class="x2">×<big>2</big></span> Double']);if(canSplit(h))b.push(['split',ICON.split+'Split']);
     b.push(['stand',ICON.stand+'Stand'],['hit',ICON.hit+'Hit'])}
   else tip=phase==='dealer'?'Dealer’s turn':'Dealing…';
-  $('acts').innerHTML=b.length?`<div style="grid-template-columns:repeat(${Math.max(3,b.length)},minmax(0,1fr))">${b.map(([a,l,dis,c])=>`<button class="btn ${c||''}" data-a="${a}" ${dis||busy?'disabled':''}>${l}</button>`).join('')}</div>`+(tip?`<p class="small">${tip}</p>`:''):`<p class="tip">${tip}</p>`;
+  $('acts').innerHTML=b.length?`<div style="grid-template-columns:repeat(${b.length===1?1:Math.max(3,b.length)},minmax(0,1fr))">${b.map(([a,l,dis,c])=>`<button class="btn ${c||''}" data-a="${a}" ${dis||busy?'disabled':''}>${l}</button>`).join('')}</div>`+(tip?`<p class="small">${tip}</p>`:''):`<p class="tip">${tip}</p>`;
 }
 const REFILL_MS=20*3600e3;
 const fmtWait=ms=>{const t=Math.ceil(ms/60e3),h=Math.floor(t/60),m=t%60;return h?h+'h'+(m?' '+m+'m':''):m+'m'};
@@ -584,6 +591,7 @@ let holdT;const bankEl=$('bank');
 bankEl.addEventListener('pointerdown',()=>{clearTimeout(holdT);holdT=setTimeout(()=>{buzz(20);cashier()},2000)});
 for(const ev of ['pointerup','pointerleave','pointercancel'])bankEl.addEventListener(ev,()=>clearTimeout(holdT));
 bankEl.addEventListener('contextmenu',e=>e.preventDefault());
+let taps=[];bankEl.addEventListener('click',()=>{const n=Date.now();taps=taps.filter(t=>n-t<1500);taps.push(n);if(taps.length>=5){taps=[];clearTimeout(holdT);cashier()}});
 const OWNER={salt:'7297068c3cee2cdadb14166ea54366f4',h:'1f6e5fe2316b29f741b0b874a4cd7b6746d86dc069f1905667ab9c0a5461bd52'};
 const hex=b=>[...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,'0')).join('');
 async function codeOK(c){try{const k=await crypto.subtle.importKey('raw',new TextEncoder().encode(c.trim().toUpperCase()),'PBKDF2',false,['deriveBits']);
@@ -628,6 +636,9 @@ try{navigator.storage&&navigator.storage.persist&&navigator.storage.persist()}ca
 /* phone app: offline support and install */
 const standalone=matchMedia('(display-mode: standalone)').matches||navigator.standalone===true;
 const iOS=/iphone|ipad|ipod/i.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
+if(standalone&&iOS){const fit=()=>{const port=matchMedia('(orientation: portrait)').matches,sh=port?Math.max(screen.width,screen.height):Math.min(screen.width,screen.height);
+  if(sh>innerHeight+2){document.documentElement.style.setProperty('--appH',sh+'px');document.body.classList.add('fullh')}else document.body.classList.remove('fullh')};
+  fit();addEventListener('resize',fit);addEventListener('orientationchange',()=>setTimeout(fit,300));document.addEventListener('visibilitychange',()=>setTimeout(fit,100))}
 let installEvt=null;
 function installUI(){const can=!standalone&&(installEvt||iOS);$('installRow').hidden=!can;
   $('installNote').hidden=!(iOS&&!installEvt);$('installNote').innerHTML='In Safari, tap <b>Share</b> (the square with an arrow), then <b>Add to Home Screen</b>.';
@@ -637,7 +648,7 @@ addEventListener('appinstalled',()=>{installEvt=null;installUI();drop('Installed
 $('installBtn').addEventListener('click',async()=>{if(!installEvt)return;installEvt.prompt();try{await installEvt.userChoice}catch(e){}installEvt=null;installUI()});
 installUI();
 /* updates: the app checks GitHub for a newer version when opened or brought back */
-const APP_VERSION='2026.12.07-6';
+const APP_VERSION='2026.12.07-7';
 let updShown=false;
 async function checkUpdate(){if(updShown||!navigator.onLine||window.top!==window||!/^https?:$/.test(location.protocol))return;
   try{const r=await fetch('version.json?t='+Date.now(),{cache:'no-store'});if(!r.ok)return;const {v}=await r.json();
