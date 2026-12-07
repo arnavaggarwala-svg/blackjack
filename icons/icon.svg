@@ -1,0 +1,30 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <defs>
+    <radialGradient id="f" cx="50%" cy="38%" r="75%"><stop offset="0" stop-color="#1f9446"/><stop offset=".55" stop-color="#157a35"/><stop offset="1" stop-color="#0a4a1e"/></radialGradient>
+    <linearGradient id="c" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffffff"/><stop offset="1" stop-color="#eeede7"/></linearGradient>
+    <pattern id="bk" width="9" height="9" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="9" height="9" fill="#f7f6f2"/><path d="M0 0H9M0 0V9" stroke="#26448f" stroke-width="3.2"/></pattern>
+    <filter id="s" x="-20%" y="-20%" width="140%" height="140%"><feDropShadow dx="-3" dy="8" stdDeviation="9" flood-opacity=".35"/></filter>
+  </defs>
+  <rect width="512" height="512" fill="url(#f)"/>
+  <g filter="url(#s)" transform="translate(220 250) rotate(-14)">
+    <rect x="-82" y="-118" width="164" height="230" rx="14" fill="url(#c)"/>
+    <rect x="-70" y="-106" width="140" height="206" rx="8" fill="url(#bk)" stroke="#26448f" stroke-width="2"/>
+  </g>
+  <g filter="url(#s)" transform="translate(288 262) rotate(9)">
+    <rect x="-82" y="-118" width="164" height="230" rx="14" fill="url(#c)"/>
+    <text x="-60" y="-66" font-family="Oswald,Arial Narrow,Arial,sans-serif" font-weight="600" font-size="58" fill="#15171b">A</text>
+    <text x="-58" y="-24" font-family="Arial,sans-serif" font-size="40" fill="#15171b">♠</text>
+    <text x="4" y="60" text-anchor="middle" font-family="Arial,sans-serif" font-size="128" fill="#15171b">♠</text>
+  </g>
+  <g filter="url(#s)" transform="translate(352 370)">
+    <circle r="58" fill="#c81f2b"/>
+    <g fill="#f4f3ef">
+      <rect x="-9" y="-58" width="18" height="16"/><rect x="-9" y="42" width="18" height="16"/>
+      <rect x="-58" y="-9" width="16" height="18"/><rect x="42" y="-9" width="16" height="18"/>
+      <rect x="-9" y="-58" width="18" height="16" transform="rotate(45)"/><rect x="-9" y="42" width="18" height="16" transform="rotate(45)"/>
+      <rect x="-58" y="-9" width="16" height="18" transform="rotate(45)"/><rect x="42" y="-9" width="16" height="18" transform="rotate(45)"/>
+    </g>
+    <circle r="38" fill="#fff"/><circle r="38" fill="none" stroke="#c81f2b" stroke-width="4"/><circle r="30" fill="none" stroke="#c81f2b" stroke-width="2" stroke-dasharray="4 4"/>
+    <text y="12" text-anchor="middle" font-family="Georgia,serif" font-weight="700" font-size="34" fill="#1d1d1d">21</text>
+  </g>
+</svg>
