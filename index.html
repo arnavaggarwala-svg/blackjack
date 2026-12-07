@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="theme-color" content="#0b4d20">
+<meta name="theme-color" content="#5c3418">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -28,7 +28,7 @@
  --cw:clamp(56px,min(21vw,10vh),100px);--panel:#1b1d1c;--line:#2f3331;--mut:#a6aca8}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
-html,body{height:100%}html{background:linear-gradient(var(--felt2) 50%,#6a3d1d 50%)}
+html,body{height:100%}html{background:#5c3418}
 body{margin:0;touch-action:manipulation;overscroll-behavior:none;-webkit-touch-callout:none;background:var(--felt2);color:var(--ink);font:16px/1.4 Bitter,Georgia,serif;overflow-x:clip;display:flex;flex-direction:column;position:fixed;inset:0;user-select:none;-webkit-user-select:none}
 button{font:inherit;color:inherit}
 .felt{flex:1;position:relative;display:grid;grid-template-rows:minmax(0,1fr) auto minmax(0,1fr);justify-items:center;padding:calc(64px + env(safe-area-inset-top)) 12px 12px;overflow:hidden;min-height:0;
@@ -92,7 +92,7 @@ button{font:inherit;color:inherit}
 .msg{position:absolute;left:0;right:0;bottom:-8px;margin:auto;width:fit-content;max-width:96%;z-index:2;padding:4px 12px;border-radius:14px;background:rgba(0,0,0,.42);font:700 clamp(13px,3.6vw,15px) Bitter,serif;letter-spacing:.01em;text-shadow:0 1px 3px rgba(0,0,0,.55);animation:pop .3s ease-out both}
 .rail{flex:none;position:relative;background:
  repeating-linear-gradient(91deg,rgba(255,255,255,.03) 0 2px,transparent 2px 9px,rgba(0,0,0,.05) 9px 11px,transparent 11px 23px),
- linear-gradient(#a0643a,#87512b 30%,#6a3d1d);padding:10px 12px calc(14px + env(safe-area-inset-bottom));box-shadow:0 -10px 18px rgba(0,0,0,.4),inset 0 2px 0 rgba(255,225,190,.25);display:flex;flex-direction:column;align-items:center;gap:10px}
+ linear-gradient(#a0643a,#87512b 30%,#6a3d1d 75%,#5c3418);padding:10px 12px calc(14px + env(safe-area-inset-bottom));box-shadow:0 -10px 18px rgba(0,0,0,.4),inset 0 2px 0 rgba(255,225,190,.25);display:flex;flex-direction:column;align-items:center;gap:10px}
 .bank{display:flex;align-items:center;gap:8px}
 .bank output{background:rgba(60,28,8,.55);box-shadow:inset 0 1px 3px rgba(0,0,0,.5),0 1px 0 rgba(255,220,180,.2);border-radius:4px;padding:3px 34px;font-weight:800;font-size:19px;font-variant-numeric:tabular-nums;min-width:170px;text-align:center}
 .bank output.up{animation:up .6s ease}@keyframes up{40%{color:#ffe7a3;transform:scale(1.06)}}
@@ -230,7 +230,6 @@ body>*{transition:opacity .28s ease}.boot body>*{opacity:0}
 .felt{padding-top:max(60px,calc(env(safe-area-inset-top) + 52px))}
 .shoe{top:calc(-34px + env(safe-area-inset-top))}
 /* iPhone home-screen app: some iOS versions report a screen shorter than the real one, so size to the real screen */
-body.fullh{bottom:auto;height:var(--appH)}
 </style>
 </head>
 <body>
@@ -636,9 +635,6 @@ try{navigator.storage&&navigator.storage.persist&&navigator.storage.persist()}ca
 /* phone app: offline support and install */
 const standalone=matchMedia('(display-mode: standalone)').matches||navigator.standalone===true;
 const iOS=/iphone|ipad|ipod/i.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
-if(standalone&&iOS){const fit=()=>{const port=matchMedia('(orientation: portrait)').matches,sh=port?Math.max(screen.width,screen.height):Math.min(screen.width,screen.height);
-  if(sh>innerHeight+2){document.documentElement.style.setProperty('--appH',sh+'px');document.body.classList.add('fullh')}else document.body.classList.remove('fullh')};
-  fit();addEventListener('resize',fit);addEventListener('orientationchange',()=>setTimeout(fit,300));document.addEventListener('visibilitychange',()=>setTimeout(fit,100))}
 let installEvt=null;
 function installUI(){const can=!standalone&&(installEvt||iOS);$('installRow').hidden=!can;
   $('installNote').hidden=!(iOS&&!installEvt);$('installNote').innerHTML='In Safari, tap <b>Share</b> (the square with an arrow), then <b>Add to Home Screen</b>.';
@@ -648,7 +644,7 @@ addEventListener('appinstalled',()=>{installEvt=null;installUI();drop('Installed
 $('installBtn').addEventListener('click',async()=>{if(!installEvt)return;installEvt.prompt();try{await installEvt.userChoice}catch(e){}installEvt=null;installUI()});
 installUI();
 /* updates: the app checks GitHub for a newer version when opened or brought back */
-const APP_VERSION='2026.12.07-7';
+const APP_VERSION='2026.12.07-8';
 let updShown=false;
 async function checkUpdate(){if(updShown||!navigator.onLine||window.top!==window||!/^https?:$/.test(location.protocol))return;
   try{const r=await fetch('version.json?t='+Date.now(),{cache:'no-store'});if(!r.ok)return;const {v}=await r.json();
